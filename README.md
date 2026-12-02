@@ -8,6 +8,15 @@ Our public repos (the SDKs) use the reusable workflows and actions here.
 Workflows may only use actions built by us (`opportify/*`) or by GitHub (`actions/*`, `github/*`).
 No third-party actions and no `docker://` images. `allowed-actions.yml` enforces this in CI.
 
+## Org defaults
+
+GitHub uses these files for every public Opportify repository that does not have its own.
+
+| Path | What it does |
+|---|---|
+| `SECURITY.md` | Default security policy: how to report a vulnerability privately |
+| `.github/pull_request_template.md` | Default pull request template |
+
 ## Reusable workflows and actions
 
 | Path | What it does |
