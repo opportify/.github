@@ -15,6 +15,7 @@ No third-party actions and no `docker://` images. `allowed-actions.yml` enforces
 | `.github/workflows/release-drafter.yml` | Drafts the next release (own script, no third-party action) |
 | `.github/workflows/labeler.yml` | Labels PRs by branch name |
 | `.github/workflows/allowed-actions.yml` | Fails on any action outside the policy |
+| `.github/workflows/packagist-update.yml` | Tells Packagist about a new release of a PHP package. Call it on published releases only, with the Packagist SAFE API token |
 | `.github/actions/setup-php` | Installs PHP and Composer (replaces `shivammathur/setup-php`). Versions not preinstalled come from packages.sury.org; list the extensions you need in `extensions`. |
 
-Callers need no secrets: do not use `secrets: inherit`.
+Never use `secrets: inherit`. Only `packagist-update.yml` takes secrets, and callers pass the two it needs by name: `PACKAGIST_USERNAME` and `PACKAGIST_API_TOKEN` (org secrets for the repos that publish to Packagist).

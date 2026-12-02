@@ -1,0 +1,75 @@
+name: Packagist Update
+
+# Reusable workflow: asks Packagist to re-read a PHP package so a new release
+# is installable with `composer require` right away.
+#
+# Call it only from a published release, so Packagist learns about versions,
+# not about every push. Use the Packagist SAFE API token: it can only trigger
+# updates, so a leak cannot change or delete the package. The token travels in
+# an Authorization header read from stdin, never in the URL, the logs or the
+# process list. The job needs no GITHUB_TOKEN permissions.
+#
+# Caller:
+#   on:
+#     release:
+#       types: [published]
+#   permissions: {}
+#   jobs:
+#     packagist:
+#       uses: opportify/.github/.github/workflows/packagist-update.yml@main
+#       secrets:
+#         PACKAGIST_USERNAME: ${{ secrets.PACKAGIST_USERNAME }}
+#         PACKAGIST_API_TOKEN: ${{ secrets.PACKAGIST_API_TOKEN }}
+
+on:
+  workflow_call:
+    secrets:
+      PACKAGIST_USERNAME:
+        description: Packagist username that maintains the package
+        required: true
+      PACKAGIST_API_TOKEN:
+        description: Packagist SAFE API token
+        required: true
+
+permissions: {}
+
+jobs:
+  update:
+    name: Update Packagist
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Notify Packagist
+        shell: bash
+        env:
+          PACKAGIST_USERNAME: ${{ secrets.PACKAGIST_USERNAME }}
+          PACKAGIST_API_TOKEN: ${{ secrets.PACKAGIST_API_TOKEN }}
+          REPOSITORY_URL: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${PACKAGIST_USERNAME}" || -z "${PACKAGIST_API_TOKEN}" ]]; then
+            echo "::error::PACKAGIST_USERNAME and PACKAGIST_API_TOKEN must be set."
+            exit 1
+          fi
+
+          payload="$(jq -cn --arg url "${REPOSITORY_URL}" '{repository: $url}')"
+          response="$(mktemp)"
+
+          # -H @- reads the Authorization header from stdin.
+          status="$(printf 'Authorization: Bearer %s:%s\n' "${PACKAGIST_USERNAME}" "${PACKAGIST_API_TOKEN}" |
+            curl --silent --show-error --proto '=https' --tlsv1.2 \
+              --max-time 30 --retry 3 --retry-delay 5 \
+              --output "${response}" --write-out '%{http_code}' \
+              -X POST https://packagist.org/api/update-package \
+              -H 'Content-Type: application/json' \
+              -H @- \
+              --data "${payload}")"
+
+          if [[ "${status}" != "200" && "${status}" != "202" ]]; then
+            message="$(jq -r '.message // .status // empty' "${response}" 2>/dev/null || true)"
+            echo "::error::Packagist update for ${REPOSITORY_URL} failed with HTTP ${status}${message:+: ${message}}"
+            exit 1
+          fi
+
+          echo "Packagist update queued for ${REPOSITORY_URL} (HTTP ${status})."
