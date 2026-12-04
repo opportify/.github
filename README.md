@@ -16,6 +16,7 @@ GitHub uses these files for every public Opportify repository that does not have
 |---|---|
 | `SECURITY.md` | Default security policy: how to report a vulnerability privately |
 | `.github/pull_request_template.md` | Default pull request template |
+| `.github/release-drafter.yml` | Default release notes for repos that call `release-drafter.yml` without their own config: one "What's Changed" list. Labels set the next version: `major`; `minor`, `feature` or `enhancement`; anything else is a patch |
 
 ## Reusable workflows and actions
 
